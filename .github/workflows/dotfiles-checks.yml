@@ -1,0 +1,31 @@
+name: dotfiles-checks
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Run invariant checks
+        run: |
+          set -eu
+          found=0
+          for script in scripts/checks/*.sh; do
+            if [ -f "$script" ]; then
+              found=1
+              "$script"
+              "$script" --self-test
+            fi
+          done
+          if [ "$found" -ne 1 ]; then
+            echo "scripts/checks/*.sh is missing" >&2
+            exit 1
+          fi
