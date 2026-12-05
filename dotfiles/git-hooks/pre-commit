@@ -1,8 +1,10 @@
 #!/bin/sh
-# Refuse an agent commit on main or master, then chain to the repo-local hook.
+# Refuse an agent commit on main or master, run this repo's invariant checks,
+# then chain to the repo-local hook.
 #
-# Humans (no agent marker) are unaffected: this hook only runs the chained
-# repo hook and exits with its status.
+# Humans (no agent marker) skip the main/master refusal. scripts/checks/*.sh
+# still runs when the worktree contains dotfiles/.gitconfig. Any other repo
+# fails that test and skips the loop.
 #
 # A repo that sets its own core.hooksPath (husky, pre-commit, and similar)
 # overrides the global hooksPath, so Git never runs this script there.
@@ -10,6 +12,15 @@
 dir=$(CDPATH='' cd "$(dirname "$0")" && pwd -P) || exit 1
 # shellcheck disable=SC1091
 . "$dir/_agent-detect.sh"
+
+toplevel=$(git rev-parse --show-toplevel 2>/dev/null || true)
+if [ -n "$toplevel" ] && [ -f "$toplevel/dotfiles/.gitconfig" ]; then
+  for script in "$toplevel"/scripts/checks/*.sh; do
+    if [ -f "$script" ] && [ -x "$script" ]; then
+      "$script" || exit 1
+    fi
+  done
+fi
 
 tool=$(agent_tool_name)
 
