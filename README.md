@@ -16,7 +16,7 @@ A repeatable, documented setup for my macOS development environment.
 - Symlinks personal dotfiles: `.gitconfig`, `.p10k.zsh`, `.tmux.conf.local`, `.zprofile`, `.config/doom/`, editor settings
 - Additional configs captured:
   - Shell: `.zsh_aliases`, `.zshrc.d/`, `.zshrc.pre-plugins.d/`
-  - XDG: `.config/mise/`, `.config/wezterm/`, `.config/htop/`, `.config/git/`, `.config/gh/` (safe subset: `config.yml` + extensions list)
+  - XDG: `.config/mise/`, `.config/wezterm/`, `.config/htop/`, `.config/git/`
 
 ## Install inventory
 - Full install and setup documentation: `docs/installs.md`
@@ -73,7 +73,7 @@ per-host on the client). Do not enable `ForwardAgent yes` globally.
 
 ## Notes
 - Secrets (SSH/GPG keys, tokens) are NOT stored here. Shell token mappings (env var -> 1Password reference) are tracked in `scripts/sync-op-secrets.manifest`, and values are read from 1Password during `./scripts/setup.sh` (or `./scripts/sync-op-secrets.sh`) into a local cache file at `~/.config/dotfiles/secrets.1password.env.zsh` (outside the repo, `chmod 600`).
-- GitHub CLI authentication is intentionally not synced. Re-authenticate on new machines as needed.
+- GitHub CLI config and authentication are intentionally not synced. `gh` owns `~/.config/gh`. On a new machine run `gh auth login` and `gh config set git_protocol ssh`.
 - Raycast is installed by `Brewfile`, but its config/state is intentionally not synced or linked here. Sign in and manage Raycast Cloud Sync in the app if you use it.
 - Python tooling/version management is handled with `uv`; other language runtimes are managed with `mise`.
 - zsh prompt uses Powerlevel10k (`~/.p10k.zsh`).
