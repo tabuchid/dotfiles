@@ -406,6 +406,50 @@ EOF
   if [ -f "$TMP/pm13" ]; then pass "13 repo-local post-merge still runs"; else fail "13 repo-local post-merge still runs"; fi
 fi
 
+# 14. invariant checks run only in this repo, and a failing check blocks the commit
+dir=$(make_repo main) || fail "14 setup"
+if [ -n "${dir:-}" ]; then
+  out="$TMP/14.out"
+  mkdir -p "$dir/scripts/checks"
+  cat >"$dir/scripts/checks/fail.sh" <<'EOF'
+#!/bin/sh
+printf 'dotfiles-check-failed\n' >&2
+exit 1
+EOF
+  chmod +x "$dir/scripts/checks/fail.sh"
+  if commit_status "$dir" "$out" -- commit --allow-empty -m "no marker"; then
+    pass "14 checks skip repos without dotfiles/.gitconfig"
+  else
+    fail "14 checks skip repos without dotfiles/.gitconfig" "$(cat "$out")"
+  fi
+
+  mkdir -p "$dir/dotfiles"
+  : >"$dir/dotfiles/.gitconfig"
+  before=$(head_of "$dir")
+  if commit_status "$dir" "$out" -- commit --allow-empty -m "blocked by check"; then
+    fail "14 failing scripts/checks blocks the commit" "commit succeeded"
+  else
+    blocked=0
+    if [ "$(head_of "$dir")" = "$before" ] && grep -q 'dotfiles-check-failed' "$out"; then
+      blocked=1
+    fi
+    if [ "$blocked" -eq 1 ]; then
+      pass "14 failing scripts/checks blocks the commit"
+    else
+      fail "14 failing scripts/checks blocks the commit" "$(cat "$out")"
+    fi
+  fi
+
+  rm -f "$dir/scripts/checks/fail.sh"
+  printf '#!/bin/sh\nexit 0\n' >"$dir/scripts/checks/ok.sh"
+  chmod +x "$dir/scripts/checks/ok.sh"
+  if commit_status "$dir" "$out" -- commit --allow-empty -m "check passed"; then
+    pass "14 passing scripts/checks allows the commit"
+  else
+    fail "14 passing scripts/checks allows the commit" "$(cat "$out")"
+  fi
+fi
+
 if [ "$failures" -ne 0 ]; then
   printf 'FAILED %s\n' "$failures"
   exit 1
