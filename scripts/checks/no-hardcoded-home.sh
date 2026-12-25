@@ -25,9 +25,9 @@ has_weed_rev() {
   git -C "$root" grep -n -E -e "$pattern" "$rev" -- dotfiles >&2
 }
 
-# Return 0 when the worktree is clean.
-clean_worktree() {
-  if git -C "$root" grep -n -E -e "$pattern" -- dotfiles >&2; then
+# Return 0 when the index is clean.
+clean_index() {
+  if git -C "$root" grep --cached -n -E -e "$pattern" -- dotfiles >&2; then
     explain
     return 1
   fi
@@ -51,11 +51,11 @@ self_test() {
     return 1
   fi
 
-  if ! clean_worktree; then
-    printf 'self-test FAILED: working tree was rejected\n' >&2
+  if ! clean_index; then
+    printf 'self-test FAILED: index was rejected\n' >&2
     return 1
   fi
-  printf 'self-test passed: 90279a4 rejected, worktree accepted\n'
+  printf 'self-test passed: 90279a4 rejected, index accepted\n'
 }
 
 if [ "${1:-}" = "--self-test" ]; then
@@ -63,4 +63,4 @@ if [ "${1:-}" = "--self-test" ]; then
   exit 0
 fi
 
-clean_worktree
+clean_index
