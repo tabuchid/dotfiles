@@ -32,15 +32,15 @@ clean_rev() {
   [ "$dirty" -eq 0 ]
 }
 
-# Return 0 when the worktree is clean, 1 when the weed is present.
-clean_worktree() {
+# Return 0 when the index is clean, 1 when the weed is present.
+clean_index() {
   dirty=0
   tracked=$(git -C "$root" ls-files -- 'dotfiles/config/gh' 'dotfiles/config/gh/*')
   if [ -n "$tracked" ]; then
     printf '%s\n' "$tracked" >&2
     dirty=1
   fi
-  if grep -nE '^!.*config/gh' "$root/.gitignore" >&2; then
+  if git -C "$root" show :.gitignore | grep -nE '^!.*config/gh' >&2; then
     dirty=1
   fi
   if [ "$dirty" -ne 0 ]; then
@@ -65,11 +65,11 @@ self_test() {
   fi
   printf 'self-test: bf67762 rejected\n'
 
-  if ! clean_worktree; then
-    printf 'self-test FAILED: working tree was rejected\n' >&2
+  if ! clean_index; then
+    printf 'self-test FAILED: index was rejected\n' >&2
     return 1
   fi
-  printf 'self-test passed: 90279a4 and bf67762 rejected, worktree accepted\n'
+  printf 'self-test passed: 90279a4 and bf67762 rejected, index accepted\n'
 }
 
 if [ "${1:-}" = "--self-test" ]; then
@@ -77,4 +77,4 @@ if [ "${1:-}" = "--self-test" ]; then
   exit 0
 fi
 
-clean_worktree
+clean_index
