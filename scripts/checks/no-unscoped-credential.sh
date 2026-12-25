@@ -24,7 +24,7 @@ scan_file() {
   hit=0
   while IFS= read -r line || [ -n "$line" ]; do
     line_no=$((line_no + 1))
-    trimmed=$(printf '%s' "$line" | tr -d '[:space:]')
+    trimmed=$(printf '%s' "$line" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')
     case $trimmed in
       '[credential]')
         hit=1
@@ -43,6 +43,16 @@ scan_file() {
     return 1
   fi
   return 0
+}
+
+# Scan the staged file, which is what the commit will contain.
+scan_index() {
+  staged=$(mktemp)
+  git -C "$root" show :dotfiles/.gitconfig >"$staged"
+  status=0
+  scan_file "$staged" 'dotfiles/.gitconfig' || status=1
+  rm -f "$staged"
+  return "$status"
 }
 
 self_test() {
@@ -65,11 +75,11 @@ self_test() {
     return 1
   fi
 
-  if ! scan_file "$root/dotfiles/.gitconfig" 'dotfiles/.gitconfig'; then
-    printf 'self-test FAILED: working tree was rejected\n' >&2
+  if ! scan_index; then
+    printf 'self-test FAILED: index was rejected\n' >&2
     return 1
   fi
-  printf 'self-test passed: da0dedd rejected, a5d5156 and the worktree accepted\n'
+  printf 'self-test passed: da0dedd rejected, a5d5156 and the index accepted\n'
 }
 
 if [ "${1:-}" = "--self-test" ]; then
@@ -77,4 +87,4 @@ if [ "${1:-}" = "--self-test" ]; then
   exit 0
 fi
 
-scan_file "$root/dotfiles/.gitconfig" 'dotfiles/.gitconfig'
+scan_index
