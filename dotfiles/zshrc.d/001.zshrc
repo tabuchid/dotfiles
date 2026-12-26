@@ -29,7 +29,7 @@ alias code="open -a Visual\ Studio\ Code"
 
 # Initialize the completion system before any tool emits `#compdef ...` scripts
 # via eval. uv/uvx/mise completions below rely on `compdef` being defined.
-fpath=(/Users/doug/.docker/completions $fpath)
+fpath=("$HOME/.docker/completions" $fpath)
 autoload -Uz compinit
 compinit
 
@@ -111,4 +111,4 @@ alias lg='lazygit'
 # compinit runs. Nothing else needed here.
 
 # Gangway tab completion
-[ -f "/Users/doug/.config/gangway/completions.zsh" ] && source "/Users/doug/.config/gangway/completions.zsh"
+[ -f "$HOME/.config/gangway/completions.zsh" ] && source "$HOME/.config/gangway/completions.zsh"
