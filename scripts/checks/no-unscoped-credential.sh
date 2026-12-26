@@ -26,7 +26,7 @@ scan_file() {
     line_no=$((line_no + 1))
     trimmed=$(printf '%s' "$line" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')
     case $trimmed in
-      '[credential]')
+      '[credential]'*)
         hit=1
         printf '%s:%s: unscoped [credential] section\n' "$label" "$line_no" >&2
         ;;
