@@ -78,7 +78,7 @@ Formulae are grouped for readability. Linked names point to Homebrew Formula pag
 
 | Name | Installed By | Purpose | Post-Install Setup | Config Path | Notes |
 |---|---|---|---|---|---|
-| [`gh`](https://formulae.brew.sh/formula/gh) | Brewfile (brew) | GitHub command-line tool | `gh auth login` after bootstrap; decide SSH vs HTTPS and confirm with `gh auth status`. | `~/.config/gh/config.yml` (safe subset tracked) | Authentication tokens are not tracked. |
+| [`gh`](https://formulae.brew.sh/formula/gh) | Brewfile (brew) | GitHub command-line tool | `gh auth login` after bootstrap, then `gh config set git_protocol ssh` (1Password SSH agent). Confirm with `gh auth status`. | `~/.config/gh` (not tracked; `gh` owns it) | Authentication tokens are not tracked. |
 | [`git`](https://formulae.brew.sh/formula/git) | Brewfile (brew) | Distributed revision control system | None (install only) | N/A |  |
 | [`git-delta`](https://formulae.brew.sh/formula/git-delta) | Brewfile (brew) | Syntax-highlighting pager for git and diff output | None (install only) | N/A |  |
 
@@ -228,7 +228,7 @@ No local database/broker services are currently installed by `Brewfile`.
 ## Security Notes
 
 - This repo should not track secrets, tokens, or auth state files.
-- `~/.config/gh/hosts.yml` is intentionally not tracked or linked.
+- `~/.config/gh/` (including `config.yml` and `hosts.yml`) is not tracked or linked.
 - Raycast is installed by `Brewfile`, but Raycast config/state syncing and linking are disabled in this repo because they contain tokens and generated artifacts.
 - 1Password SSH agent is the recommended SSH auth path and should be configured before cloning over SSH.
 - Review diffs and run a secret scan before committing sync output.
