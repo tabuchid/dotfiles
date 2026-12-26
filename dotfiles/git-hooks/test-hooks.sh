@@ -406,6 +406,63 @@ EOF
   if [ -f "$TMP/pm13" ]; then pass "13 repo-local post-merge still runs"; else fail "13 repo-local post-merge still runs"; fi
 fi
 
+# 14. invariant checks run only in the repo that holds the hooks
+dir=$(make_repo main) || fail "14 setup"
+if [ -n "${dir:-}" ]; then
+  out="$TMP/14.out"
+  add_failing_check() {
+    mkdir -p "$1/scripts/checks" "$1/dotfiles"
+    : >"$1/dotfiles/.gitconfig"
+    printf '#!/bin/sh\nprintf "dotfiles-check-ran\\n" >&2\nexit 1\n' >"$1/scripts/checks/fail.sh"
+    chmod +x "$1/scripts/checks/fail.sh"
+  }
+  expect_blocked() {
+    # expect_blocked <name> <dir> <hooks>
+    before=$(head_of "$2")
+    if commit_status "$2" "$out" -- -c core.hooksPath="$3" commit --allow-empty -m "blocked"; then
+      fail "$1" "commit succeeded"
+    elif [ "$(head_of "$2")" = "$before" ] && grep -q 'dotfiles-check-ran' "$out"; then
+      pass "$1"
+    else
+      fail "$1" "$(cat "$out")"
+    fi
+  }
+  expect_not_run() {
+    # expect_not_run <name> <dir>
+    if commit_status "$2" "$out" -- commit --allow-empty -m "foreign" && ! grep -q 'dotfiles-check-ran' "$out"; then
+      pass "$1"
+    else
+      fail "$1" "$(cat "$out")"
+    fi
+  }
+
+  # A foreign repo with the same layout must not run its own scripts.
+  add_failing_check "$dir"
+  expect_not_run "14 foreign repo with the dotfiles layout does not run its checks" "$dir"
+  wt="$TMP/foreign-wt"
+  scrubbed git -C "$dir" worktree add -q -b foreign-wt "$wt"
+  add_failing_check "$wt"
+  expect_not_run "14 foreign linked worktree does not run its checks" "$wt"
+
+  # The repo that holds the hooks does run them, in linked worktrees too.
+  own=$(make_repo main)
+  add_failing_check "$own"
+  cp -R "$HOOKS_DIR" "$own/dotfiles/git-hooks"
+  hooks="$own/dotfiles/git-hooks"
+  expect_blocked "14 failing check blocks a commit in the hooks' own repo" "$own" "$hooks"
+  wt="$TMP/own-wt"
+  scrubbed git -C "$own" worktree add -q -b own-wt "$wt"
+  add_failing_check "$wt"
+  expect_blocked "14 failing check blocks a commit in a linked worktree of that repo" "$wt" "$hooks"
+
+  printf '#!/bin/sh\nexit 0\n' >"$own/scripts/checks/fail.sh"
+  if commit_status "$own" "$out" -- -c core.hooksPath="$hooks" commit --allow-empty -m "check passed"; then
+    pass "14 passing check allows the commit"
+  else
+    fail "14 passing check allows the commit" "$(cat "$out")"
+  fi
+fi
+
 if [ "$failures" -ne 0 ]; then
   printf 'FAILED %s\n' "$failures"
   exit 1

@@ -1,8 +1,9 @@
 #!/bin/sh
-# Refuse an agent commit on main or master, then chain to the repo-local hook.
+# Refuse an agent commit on main or master, run this repo's invariant checks,
+# then chain to the repo-local hook.
 #
-# Humans (no agent marker) are unaffected: this hook only runs the chained
-# repo hook and exits with its status.
+# Humans (no agent marker) skip the main/master refusal. scripts/checks/*.sh
+# still runs in this repo and its linked worktrees, and in no other repo.
 #
 # A repo that sets its own core.hooksPath (husky, pre-commit, and similar)
 # overrides the global hooksPath, so Git never runs this script there.
@@ -10,6 +11,21 @@
 dir=$(CDPATH='' cd "$(dirname "$0")" && pwd -P) || exit 1
 # shellcheck disable=SC1091
 . "$dir/_agent-detect.sh"
+
+# This hook is global, so run checks only for the repo that holds the hook. A
+# matching file layout is not enough: a cloned repo could plant its own scripts.
+# Git may export GIT_DIR to hooks, so clear it before asking about the hook's repo.
+hooks_common=$(env -u GIT_DIR -u GIT_COMMON_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE \
+  git -C "$dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)
+this_common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)
+if [ -n "$hooks_common" ] && [ "$hooks_common" = "$this_common" ]; then
+  toplevel=$(git rev-parse --show-toplevel) || exit 1
+  for script in "$toplevel"/scripts/checks/*.sh; do
+    if [ -f "$script" ] && [ -x "$script" ]; then
+      "$script" || exit 1
+    fi
+  done
+fi
 
 tool=$(agent_tool_name)
 
