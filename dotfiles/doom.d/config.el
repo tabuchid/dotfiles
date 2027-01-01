@@ -151,7 +151,7 @@
 (use-package! obsidian
   :custom
   (obsidian-directory
-   "/Users/tabuchid/Library/Mobile Documents/iCloud~md~obsidian/Documents/Doug LifeHQ 2.0.5")
+   (expand-file-name "~/Library/Mobile Documents/iCloud~md~obsidian/Documents/Doug LifeHQ 2.0.5"))
   :config
   (global-obsidian-mode t)
   (map! :map obsidian-mode-map

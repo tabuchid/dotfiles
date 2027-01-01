@@ -27,10 +27,8 @@ dotfiles/editors/**/User/globalStorage/
 **/.github-copilot/
 **/.gh/
 
-# GitHub CLI: keep config.yml & extensions.txt only
-dotfiles/**/config/gh/*
-!dotfiles/**/config/gh/config.yml
-!dotfiles/**/config/gh/extensions.txt
+# gh owns ~/.config/gh. scripts/checks/gh-config-untracked.sh rejects tracking it.
+dotfiles/config/gh/
 
 # Raycast: install via Brewfile, but never track app-managed config/state
 **/.config/raycast/

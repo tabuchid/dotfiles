@@ -6,7 +6,7 @@ fpath=( /opt/homebrew/opt/zsh/share/zsh/functions $fpath )
 typeset -U fpath
 
 # uv
-export PATH="/Users/doug/.local/bin:$PATH"
+export PATH="$HOME/.local/bin:$PATH"
 
 # 1Password secret cache
 DOTFILES_SECRETS_CACHE_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/dotfiles/secrets.1password.env.zsh"
