@@ -26,7 +26,7 @@ scan_file() {
     line_no=$((line_no + 1))
     trimmed=$(printf '%s' "$line" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')
     case $trimmed in
-      '[credential]')
+      '[credential]'*)
         hit=1
         printf '%s:%s: unscoped [credential] section\n' "$label" "$line_no" >&2
         ;;
@@ -72,6 +72,19 @@ self_test() {
   printf 'self-test: expecting a5d5156 to pass\n'
   if ! scan_file "$good" 'a5d5156:dotfiles/.gitconfig'; then
     printf 'self-test FAILED: a5d5156 was rejected\n' >&2
+    return 1
+  fi
+
+  for header in '[credential] # note' '[credential] helper = store' '[ Credential ]'; do
+    printf '%s\n' "$header" >"$bad"
+    if scan_file "$bad" "$header" 2>/dev/null; then
+      printf 'self-test FAILED: %s was accepted\n' "$header" >&2
+      return 1
+    fi
+  done
+  printf '[credential "https://github.com"] # note\n' >"$good"
+  if ! scan_file "$good" 'scoped header with trailing text'; then
+    printf 'self-test FAILED: a scoped header with trailing text was rejected\n' >&2
     return 1
   fi
 
