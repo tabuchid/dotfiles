@@ -75,6 +75,19 @@ self_test() {
     return 1
   fi
 
+  for header in '[credential] # note' '[credential] helper = store' '[ Credential ]'; do
+    printf '%s\n' "$header" >"$bad"
+    if scan_file "$bad" "$header" 2>/dev/null; then
+      printf 'self-test FAILED: %s was accepted\n' "$header" >&2
+      return 1
+    fi
+  done
+  printf '[credential "https://github.com"] # note\n' >"$good"
+  if ! scan_file "$good" 'scoped header with trailing text'; then
+    printf 'self-test FAILED: a scoped header with trailing text was rejected\n' >&2
+    return 1
+  fi
+
   if ! scan_index; then
     printf 'self-test FAILED: index was rejected\n' >&2
     return 1
